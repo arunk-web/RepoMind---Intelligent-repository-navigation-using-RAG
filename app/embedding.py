@@ -28,11 +28,10 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 MODEL = "gemini-embedding-001"
 OUTPUT_DIM = 768
 BASE_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}"
-MAX_CHARS = 6000  # keep very long functions under the model's input limit
-
+MAX_CHARS = 6000  
 
 def _normalize(vec):
-    # Gemini only returns pre-normalized vectors at 3072 dims, so normalize here
+    
     norm = math.sqrt(sum(x * x for x in vec))
     return [x / norm for x in vec] if norm else vec
 

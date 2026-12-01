@@ -9,13 +9,16 @@ from app.vector_store import store_chunks
 from app.config import REPO_STORAGE_PATH
 from app.bm25_search import build_bm25_index
 import time
+import re
+from git.exc import GitCommandError
+
 
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 
 app = FastAPI()
-
+GITHUB_URL_PATTERN = re.compile(r"^https://github\.com/[\w.-]+/[\w.-]+?(\.git)?/?$")
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get("/")
@@ -32,6 +35,13 @@ def serve_frontend():
 
 @app.post("/index")
 def index_repo(request : IndexRequest):
+    repo_url = request.repo_url.strip()
+
+    if not GITHUB_URL_PATTERN.match(repo_url):
+        raise HTTPException(
+            status_code=422,
+            detail="Please enter a valid GitHub URL, e.g. http://github.com/owner/repo",
+        )
     try:
         path = clone_repository(request.repo_url,REPO_STORAGE_PATH)
         chunks = extract_chunks_from_repo(path)
@@ -39,6 +49,11 @@ def index_repo(request : IndexRequest):
         store_chunks(chunks_with_embedding)
         build_bm25_index(chunks)
         return {"message": "repo indexed successfully" ,"total chunks": len(chunks)}
+    except GitCommandError:
+        raise HTTPException(
+            status_code=400,
+            detail="Could not clone this repository. Check that it exists and is public."
+        )
     except Exception as e:
         raise HTTPException(status_code=400 , detail=f"Failed to load index repo: {str(e)}")
 

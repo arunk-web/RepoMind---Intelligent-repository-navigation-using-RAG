@@ -7,8 +7,3 @@ class IndexRequest(BaseModel):
 class AskRequest(BaseModel):
     question : str
     
-
-
-
-
-    
